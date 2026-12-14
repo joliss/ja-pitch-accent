@@ -121,6 +121,7 @@ function renderMarks(
   hasFurigana: Array<boolean>,
   moraIndex: number,
   color: boolean,
+  followsWord: boolean,
   attributes: StyleAttributes,
 ): string {
   let html = "";
@@ -129,13 +130,15 @@ function renderMarks(
     const clearLeft = mark.onBase && hasFurigana[mark.from - 1] === true;
     const clearRight = mark.onBase && hasFurigana[mark.to + 1] === true;
     if (moraIndex >= mark.from && moraIndex <= mark.to) {
-      // Leave a small gap where this mark starts right after another mark on the same level
+      // Leave a small gap where this mark starts right after another mark on the same level. The marks of a word
+      // before this one may end at any level, so with followsWord, every mark that starts the word leaves the gap.
       const inset =
         moraIndex === mark.from &&
-        marks.some(
-          (other) =>
-            other !== mark && other.level === mark.level && moraIndex - 1 >= other.from && moraIndex - 1 <= other.to,
-        );
+        ((followsWord && moraIndex === 0) ||
+          marks.some(
+            (other) =>
+              other !== mark && other.level === mark.level && moraIndex - 1 >= other.from && moraIndex - 1 <= other.to,
+          ));
       const classNames: Array<ClassName> = [mark.primary ? "jpa-line" : "jpa-line-alt"];
       if (mark.level > 0) classNames.push("jpa-raised");
       if (moraIndex === mark.from && clearLeft) classNames.push("jpa-clear-left");
@@ -158,7 +161,7 @@ export function formatJaPitchAccentFuriganaHtml(
   accents: number | Array<number>,
   options: FuriganaHtmlOptions = {},
 ): string {
-  const { color = true, inlineStyles = true, rtScale = DEFAULT_RT_SCALE } = options;
+  const { color = true, followsWord = false, inlineStyles = true, rtScale = DEFAULT_RT_SCALE } = options;
   const segments = parseFurigana(word);
   if (segments.length === 0) throw new Error("Empty word");
   for (const segment of segments) {
@@ -185,7 +188,7 @@ export function formatJaPitchAccentFuriganaHtml(
   const rtMarks = marks.filter((mark) => !mark.onBase);
   const attributes: StyleAttributes = (classNames, extra) => styleAttributes(inlineStyles, classNames, extra);
   const renderBaseMora = (mora: string, index: number, className: ClassName) =>
-    `<span${attributes([className])}>${escapeHtml(mora)}${renderMarks(baseMarks, hasFurigana, index, color, attributes)}</span>`;
+    `<span${attributes([className])}>${escapeHtml(mora)}${renderMarks(baseMarks, hasFurigana, index, color, followsWord, attributes)}</span>`;
   const open = `<span class="${WRAPPER_CLASS_NAME}" data-accents="${uniqueAccents.join(",")}">`;
   let moraIndex = 0;
   let html = "";
@@ -224,7 +227,7 @@ export function formatJaPitchAccentFuriganaHtml(
       if (isKana) base += renderBaseMora(mora, moraIndex, "jpa-kana");
       // The jpa-box rule has the most common width
       const boxAttributes = attributes(["jpa-box"], moraWidth === "2" ? {} : { width: `${moraWidth}em` });
-      rt += `<span${boxAttributes}>${isKana ? "" : escapeHtml(mora)}${renderMarks(rtMarks, hasFurigana, moraIndex, color, rtMarkAttributes)}</span>`;
+      rt += `<span${boxAttributes}>${isKana ? "" : escapeHtml(mora)}${renderMarks(rtMarks, hasFurigana, moraIndex, color, followsWord, rtMarkAttributes)}</span>`;
       moraIndex++;
     }
     html += `<ruby>${base}<rt${rtAttributes}${isKana ? ' aria-hidden="true"' : ""}>${rt}</rt></ruby>`;

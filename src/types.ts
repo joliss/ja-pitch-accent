@@ -21,6 +21,7 @@ export interface HtmlOptions {
 
 export interface FuriganaHtmlOptions {
   color?: boolean;
+  followsWord?: boolean;
   inlineStyles?: boolean;
   rtScale?: number;
 }

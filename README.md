@@ -121,6 +121,7 @@ Options:
 
 - `color` (default `true`): pass `false` to draw the marks in the text color.
 - `rtScale` (default `0.5`): the furigana size relative to the base text.
+- `followsWord` (default `false`): pass `true` for a word right after another, so that their lines don't join.
 - `inlineStyles` (default `true`): as for `formatJaPitchAccentHtml`.
 
 CSS variables (defaults shown):

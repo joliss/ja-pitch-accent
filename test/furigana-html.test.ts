@@ -166,6 +166,31 @@ test('has a stylesheet rule for every class name', () => {
   for (const className of classNames) assert.ok(jaPitchAccentCss.includes(`.${className}{`), className);
 });
 
+test('starts the first mora\'s lines a little in with followsWord', () => {
+  const format = (word: string, accents: Array<number>, followsWord: boolean) =>
+    formatJaPitchAccentFuriganaHtml(word, accents, { followsWord, inlineStyles: false });
+  assert.equal(count(format('空間[くうかん]', [0], false), 'jpa-inset'), 0);
+  // Only the first of the four lines
+  assert.match(format('空間[くうかん]', [0], true), /<span class="jpa-box" style="width:1em;">く<span class="jpa-line jpa-inset /);
+  assert.equal(count(format('空間[くうかん]', [0], true), 'jpa-inset'), 1);
+  // Both accents' lines over は, but not the tick
+  const hashi = format('はし', [1, 0], true);
+  assert.match(
+    hashi,
+    /">は<span class="jpa-line jpa-inset jpa-atamadaka"><\/span><span class="jpa-tick jpa-atamadaka"><\/span><span class="jpa-line-alt jpa-raised jpa-inset jpa-heiban"><\/span><\/span>/,
+  );
+  assert.equal(count(hashi, 'jpa-inset'), 2);
+  // A drop after the first mora has no line that starts the word
+  assert.equal(count(format('はし', [2], true), 'jpa-inset'), 0);
+  assert.equal(
+    count(
+      formatJaPitchAccentFuriganaHtml('空間[くうかん]', 0, { followsWord: true }),
+      'left:var(--ja-pitch-accent-furigana-inset, max(3px, 0.075em));',
+    ),
+    1,
+  );
+});
+
 test('throws on invalid input', () => {
   assert.throws(() => formatJaPitchAccentFuriganaHtml('箸[はし]', 3), /out of range/);
   assert.throws(() => formatJaPitchAccentFuriganaHtml('箸', 1), /needs a reading/);

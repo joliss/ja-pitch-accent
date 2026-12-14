@@ -57,6 +57,9 @@ const furiganaCases: Array<[string, Array<number>, FuriganaHtmlOptions?]> = [
   ['箸[はし]', [1, 0], { color: false }],
   ['箸[はし]', [1, 0], { rtScale: 0.6 }],
   ['正[ただ]しい', [3, 0], { rtScale: 0.4 }],
+  ['空間[くうかん]', [0], { followsWord: true }],
+  ['はし', [1, 0], { followsWord: true }],
+  ['お 客[きゃく]', [1, 0], { followsWord: true }],
 ];
 
 const cases: Array<Case> = [
