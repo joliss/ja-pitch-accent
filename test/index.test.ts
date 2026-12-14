@@ -55,10 +55,8 @@ test('formats binary pitch accent html and delegates character rendering', () =>
   );
 
   assert.match(html, /class="ja-pitch-accent"/);
-  assert.match(
-    html,
-    /class="ja-pitch-accent-segment ja-pitch-accent-segment-bottom-right"/
-  );
+  // Only the wrapper has a class name with inline styles
+  assert.equal(html.split(' class="').length - 1, 1);
   assert.doesNotMatch(html, /--ja-pitch-accent-border-width:1\.5px/);
   assert.match(html, /display:var\(--ja-pitch-accent-display, inline-block\)/);
   assert.match(html, /margin-bottom:var\(--ja-pitch-accent-margin-bottom, 0\.25rem\)/);
@@ -84,7 +82,7 @@ test('character callback index is global across pitch segments', () => {
       },
       { renderCharacter: (character, index) => `<b data-index="${index}">${character}</b>` }
     ),
-    '<span class="ja-pitch-accent" style="display:var(--ja-pitch-accent-display, inline-block);margin-bottom:var(--ja-pitch-accent-margin-bottom, 0.25rem);"><span class="ja-pitch-accent-segment ja-pitch-accent-segment-bottom-right" style="margin:0;border-style:var(--ja-pitch-accent-border-style, dotted);border-color:var(--ja-pitch-accent-border-color, currentColor);border-width:0;border-bottom-width:var(--ja-pitch-accent-border-width, 1.5px);border-right-width:var(--ja-pitch-accent-border-width, 1.5px);"><b data-index="0">し</b></span><span class="ja-pitch-accent-segment ja-pitch-accent-segment-top-right" style="margin:0;border-style:var(--ja-pitch-accent-border-style, dotted);border-color:var(--ja-pitch-accent-border-color, currentColor);border-width:0;border-top-width:var(--ja-pitch-accent-border-width, 1.5px);border-right-width:var(--ja-pitch-accent-border-width, 1.5px);"><b data-index="1">め</b></span><span class="ja-pitch-accent-segment ja-pitch-accent-segment-bottom" style="margin:0;border-style:var(--ja-pitch-accent-border-style, dotted);border-color:var(--ja-pitch-accent-border-color, currentColor);border-width:0;border-bottom-width:var(--ja-pitch-accent-border-width, 1.5px);"><b data-index="2">る</b></span></span>'
+    '<span class="ja-pitch-accent" style="display:var(--ja-pitch-accent-display, inline-block);margin-bottom:var(--ja-pitch-accent-margin-bottom, 0.25rem);"><span style="margin:0;border-style:var(--ja-pitch-accent-border-style, dotted);border-color:var(--ja-pitch-accent-border-color, currentColor);border-width:0;border-bottom-width:var(--ja-pitch-accent-border-width, 1.5px);border-right-width:var(--ja-pitch-accent-border-width, 1.5px);"><b data-index="0">し</b></span><span style="margin:0;border-style:var(--ja-pitch-accent-border-style, dotted);border-color:var(--ja-pitch-accent-border-color, currentColor);border-width:0;border-top-width:var(--ja-pitch-accent-border-width, 1.5px);border-right-width:var(--ja-pitch-accent-border-width, 1.5px);"><b data-index="1">め</b></span><span style="margin:0;border-style:var(--ja-pitch-accent-border-style, dotted);border-color:var(--ja-pitch-accent-border-color, currentColor);border-width:0;border-bottom-width:var(--ja-pitch-accent-border-width, 1.5px);"><b data-index="2">る</b></span></span>'
   );
 });
 
@@ -94,7 +92,7 @@ test('formats default binary pitch accent html verbatim', () => {
       accent: 2,
       reading: 'しめる',
     }),
-    '<span class="ja-pitch-accent" style="display:var(--ja-pitch-accent-display, inline-block);margin-bottom:var(--ja-pitch-accent-margin-bottom, 0.25rem);"><span class="ja-pitch-accent-segment ja-pitch-accent-segment-bottom-right" style="margin:0;border-style:var(--ja-pitch-accent-border-style, dotted);border-color:var(--ja-pitch-accent-border-color, currentColor);border-width:0;border-bottom-width:var(--ja-pitch-accent-border-width, 1.5px);border-right-width:var(--ja-pitch-accent-border-width, 1.5px);">し</span><span class="ja-pitch-accent-segment ja-pitch-accent-segment-top-right" style="margin:0;border-style:var(--ja-pitch-accent-border-style, dotted);border-color:var(--ja-pitch-accent-border-color, currentColor);border-width:0;border-top-width:var(--ja-pitch-accent-border-width, 1.5px);border-right-width:var(--ja-pitch-accent-border-width, 1.5px);">め</span><span class="ja-pitch-accent-segment ja-pitch-accent-segment-bottom" style="margin:0;border-style:var(--ja-pitch-accent-border-style, dotted);border-color:var(--ja-pitch-accent-border-color, currentColor);border-width:0;border-bottom-width:var(--ja-pitch-accent-border-width, 1.5px);">る</span></span>'
+    '<span class="ja-pitch-accent" style="display:var(--ja-pitch-accent-display, inline-block);margin-bottom:var(--ja-pitch-accent-margin-bottom, 0.25rem);"><span style="margin:0;border-style:var(--ja-pitch-accent-border-style, dotted);border-color:var(--ja-pitch-accent-border-color, currentColor);border-width:0;border-bottom-width:var(--ja-pitch-accent-border-width, 1.5px);border-right-width:var(--ja-pitch-accent-border-width, 1.5px);">し</span><span style="margin:0;border-style:var(--ja-pitch-accent-border-style, dotted);border-color:var(--ja-pitch-accent-border-color, currentColor);border-width:0;border-top-width:var(--ja-pitch-accent-border-width, 1.5px);border-right-width:var(--ja-pitch-accent-border-width, 1.5px);">め</span><span style="margin:0;border-style:var(--ja-pitch-accent-border-style, dotted);border-color:var(--ja-pitch-accent-border-color, currentColor);border-width:0;border-bottom-width:var(--ja-pitch-accent-border-width, 1.5px);">る</span></span>'
   );
 });
 
@@ -107,7 +105,7 @@ test('formats binary pitch accent html with class names instead of inline styles
       },
       { inlineStyles: false }
     ),
-    '<span class="ja-pitch-accent"><span class="ja-pitch-accent-segment ja-pitch-accent-segment-bottom-right">し</span><span class="ja-pitch-accent-segment ja-pitch-accent-segment-top-right">め</span><span class="ja-pitch-accent-segment ja-pitch-accent-segment-bottom">る</span></span>'
+    '<span class="ja-pitch-accent"><span class="jpa-segment-bottom-right">し</span><span class="jpa-segment-top-right">め</span><span class="jpa-segment-bottom">る</span></span>'
   );
   assert.equal(
     formatJaPitchAccentHtml(
@@ -117,6 +115,6 @@ test('formats binary pitch accent html with class names instead of inline styles
       },
       { inlineStyles: false, renderCharacter: (character) => `<b>${character}</b>` }
     ),
-    '<span class="ja-pitch-accent"><span class="ja-pitch-accent-segment ja-pitch-accent-segment-top"><b>き</b></span></span>'
+    '<span class="ja-pitch-accent"><span class="jpa-segment-top"><b>き</b></span></span>'
   );
 });

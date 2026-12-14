@@ -1,7 +1,9 @@
 import { countMora, moraSubstring } from "./normal-jp.ts";
-import { mergeStyles } from "./styles.ts";
+import { mergeStyles, styleAttributes } from "./styles.ts";
 import type { ClassName } from "./styles.ts";
 import type { CharacterRenderer, HtmlOptions, JaPitchAccentMatch } from "./types.ts";
+
+const WRAPPER_CLASS_NAME = "ja-pitch-accent";
 
 export function escapeHtml(text: string): string {
   return text
@@ -25,14 +27,10 @@ export function formatJaPitchAccentHtml(
   const moraCount = countMora(match.reading);
   let characterIndex = 0;
 
-  // These elements keep their class names with inline styles too
-  const open = (...classNames: Array<ClassName>): string =>
-    `<span class="${classNames.join(" ")}"${inlineStyles ? ` style="${mergeStyles(classNames)}"` : ""}>`;
-
-  const renderSegment = (text: string, modifierClassName: ClassName): string => {
+  const renderSegment = (text: string, className: ClassName): string => {
     const characters = renderCharacters(text, renderCharacter, characterIndex);
     characterIndex += [...text].length;
-    return `${open("ja-pitch-accent-segment", modifierClassName)}${characters}</span>`;
+    return `<span${styleAttributes(inlineStyles, [className])}>${characters}</span>`;
   };
 
   const parts: Array<string> = [];
@@ -41,29 +39,31 @@ export function formatJaPitchAccentHtml(
       renderSegment(
         moraSubstring(match.reading, 0, 1),
         accent === 1
-          ? "ja-pitch-accent-segment-top-right"
+          ? "jpa-segment-top-right"
           : moraCount > 1
-            ? "ja-pitch-accent-segment-bottom-right"
-            : "ja-pitch-accent-segment-top",
+            ? "jpa-segment-bottom-right"
+            : "jpa-segment-top",
       ),
     );
     if (moraCount > 1) {
       parts.push(
         renderSegment(
           moraSubstring(match.reading, 1),
-          accent === 1 ? "ja-pitch-accent-segment-bottom" : "ja-pitch-accent-segment-top",
+          accent === 1 ? "jpa-segment-bottom" : "jpa-segment-top",
         ),
       );
     }
   } else {
     parts.push(
-      renderSegment(moraSubstring(match.reading, 0, 1), "ja-pitch-accent-segment-bottom-right"),
-      renderSegment(moraSubstring(match.reading, 1, accent), "ja-pitch-accent-segment-top-right"),
+      renderSegment(moraSubstring(match.reading, 0, 1), "jpa-segment-bottom-right"),
+      renderSegment(moraSubstring(match.reading, 1, accent), "jpa-segment-top-right"),
     );
     if (accent < moraCount) {
-      parts.push(renderSegment(moraSubstring(match.reading, accent), "ja-pitch-accent-segment-bottom"));
+      parts.push(renderSegment(moraSubstring(match.reading, accent), "jpa-segment-bottom"));
     }
   }
 
-  return `${open("ja-pitch-accent")}${parts.join("")}</span>`;
+  // The wrapper keeps its class name with inline styles too, as that is where the CSS variables are set
+  const style = inlineStyles ? ` style="${mergeStyles([WRAPPER_CLASS_NAME])}"` : "";
+  return `<span class="${WRAPPER_CLASS_NAME}"${style}>${parts.join("")}</span>`;
 }

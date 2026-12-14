@@ -4,6 +4,9 @@
 // - With inline styles, an element's style attribute is the merged declarations of its classes.
 // - Without, the element gets the class names, and the stylesheet (jaPitchAccentCss, style.css) has one rule per class.
 //
+// The wrapper classes, ja-pitch-accent and ja-pitch-accent-furigana, are public: they are where the CSS variables are
+// set, and the wrappers have them in both modes. The jpa-* classes are internal, and short to keep the HTML small.
+//
 // Every rule is a single-class selector, so where two rules set the same property, the later one in this table wins.
 // mergeStyles applies the rules in the same order. Base rules therefore come before their modifiers.
 //
@@ -24,6 +27,17 @@ const STROKE = "var(--ja-pitch-accent-furigana-stroke, max(2px, 0.06em))";
 const STROKE_ALT = "var(--ja-pitch-accent-furigana-stroke-alt, max(1.5px, 0.045em))";
 const INSET = "var(--ja-pitch-accent-furigana-inset, max(3px, 0.075em))";
 const CLEARANCE = "var(--ja-pitch-accent-furigana-clearance, 0.15em)";
+
+// A run of kana in the binary outline, with a border on the given sides
+function segment(...sides: Array<"top" | "right" | "bottom">): Declarations {
+  return {
+    margin: "0",
+    "border-style": BORDER_STYLE,
+    "border-color": BORDER_COLOR,
+    "border-width": "0",
+    ...Object.fromEntries(sides.map((side) => [`border-${side}-width`, BORDER_WIDTH])),
+  };
+}
 
 // A line over a mora, at the lower of the two levels
 function line(stroke: string): Declarations {
@@ -54,18 +68,12 @@ function tick(stroke: string): Declarations {
 const RULES = {
   // formatJaPitchAccentHtml
   "ja-pitch-accent": { display: DISPLAY, "margin-bottom": MARGIN_BOTTOM },
-  "ja-pitch-accent-segment": {
-    margin: "0",
-    "border-style": BORDER_STYLE,
-    "border-color": BORDER_COLOR,
-    "border-width": "0",
-  },
-  "ja-pitch-accent-segment-top": { "border-top-width": BORDER_WIDTH },
-  "ja-pitch-accent-segment-bottom": { "border-bottom-width": BORDER_WIDTH },
-  "ja-pitch-accent-segment-top-right": { "border-top-width": BORDER_WIDTH, "border-right-width": BORDER_WIDTH },
-  "ja-pitch-accent-segment-bottom-right": { "border-bottom-width": BORDER_WIDTH, "border-right-width": BORDER_WIDTH },
+  "jpa-segment-top": segment("top"),
+  "jpa-segment-bottom": segment("bottom"),
+  "jpa-segment-top-right": segment("top", "right"),
+  "jpa-segment-bottom-right": segment("bottom", "right"),
 
-  // formatJaPitchAccentFuriganaHtml. These class names are short, as most elements have one.
+  // formatJaPitchAccentFuriganaHtml
   // The <rt>, at the default rtScale
   "jpa-rt": { "font-size": "50%", "line-height": "1", "user-select": "none", "-webkit-user-select": "none" },
   // A mora's box inside the <rt>. The width is that of a mora with one full-width base character at the default
@@ -123,6 +131,18 @@ export function mergeStyles(classNames: ReadonlyArray<ClassName>, extra: Declara
     }
   }
   return serialize(merged);
+}
+
+// The attributes that style an element, with a leading space: a style attribute when inline, and otherwise the class
+// names, with a style attribute for any extra declarations
+export function styleAttributes(
+  inlineStyles: boolean,
+  classNames: ReadonlyArray<ClassName>,
+  extra: Declarations = {},
+): string {
+  if (inlineStyles) return ` style="${mergeStyles(classNames, extra)}"`;
+  const style = mergeStyles([], extra);
+  return ` class="${classNames.join(" ")}"${style ? ` style="${style}"` : ""}`;
 }
 
 // One rule per line

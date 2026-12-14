@@ -1,6 +1,6 @@
 import { escapeHtml } from "./html.ts";
 import { countMora, moraSubstring } from "./normal-jp.ts";
-import { mergeStyles } from "./styles.ts";
+import { styleAttributes } from "./styles.ts";
 import type { ClassName } from "./styles.ts";
 import type { FuriganaHtmlOptions } from "./types.ts";
 
@@ -183,11 +183,7 @@ export function formatJaPitchAccentFuriganaHtml(
   const marks = planMarks(hasFurigana, uniqueAccents);
   const baseMarks = marks.filter((mark) => mark.onBase);
   const rtMarks = marks.filter((mark) => !mark.onBase);
-  const attributes: StyleAttributes = (classNames, extra = {}) => {
-    if (inlineStyles) return ` style="${mergeStyles(classNames, extra)}"`;
-    const style = mergeStyles([], extra);
-    return ` class="${classNames.join(" ")}"${style ? ` style="${style}"` : ""}`;
-  };
+  const attributes: StyleAttributes = (classNames, extra) => styleAttributes(inlineStyles, classNames, extra);
   const renderBaseMora = (mora: string, index: number, className: ClassName) =>
     `<span${attributes([className])}>${escapeHtml(mora)}${renderMarks(baseMarks, hasFurigana, index, color, attributes)}</span>`;
   const open = `<span class="${WRAPPER_CLASS_NAME}" data-accents="${uniqueAccents.join(",")}">`;
