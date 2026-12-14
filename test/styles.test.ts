@@ -25,6 +25,6 @@ test('lets extra declarations replace those of the rules', () => {
 });
 
 test('writes one rule per line to the stylesheet', () => {
-  assert.match(jaPitchAccentCss, /^(\.[a-z-]+\{[^{}\n]+[^;{}\n]\}\n)+$/);
+  assert.match(jaPitchAccentCss, /^(\.[a-z0-9-]+\{[^{}\n]+[^;{}\n]\}\n)+$/);
   assert.ok(jaPitchAccentCss.includes('\n.jpa-in-rt{font-size:200%}\n'));
 });

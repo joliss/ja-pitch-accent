@@ -39,6 +39,19 @@ function segment(...sides: Array<"top" | "right" | "bottom">): Declarations {
   };
 }
 
+// A mora's box inside the <rt>
+function box(width: string): Declarations {
+  return {
+    display: "inline-block",
+    "vertical-align": "text-bottom",
+    position: "relative",
+    width,
+    height: "1em",
+    "line-height": "1em",
+    "text-align": "center",
+  };
+}
+
 // A line over a mora, at the lower of the two levels
 function line(stroke: string): Declarations {
   return {
@@ -76,17 +89,10 @@ const RULES = {
   // formatJaPitchAccentFuriganaHtml
   // The <rt>, at the default rtScale
   "jpa-rt": { "font-size": "50%", "line-height": "1", "user-select": "none", "-webkit-user-select": "none" },
-  // A mora's box inside the <rt>. The width is that of a mora with one full-width base character at the default
-  // rtScale; other widths are passed as an extra declaration.
-  "jpa-box": {
-    display: "inline-block",
-    "vertical-align": "text-bottom",
-    position: "relative",
-    width: "2em",
-    height: "1em",
-    "line-height": "1em",
-    "text-align": "center",
-  },
+  // A mora's box, with the two usual widths: at the default rtScale, 2em is as wide as a base character, and 1em as
+  // wide as one kana of the reading. Other widths are passed as an extra declaration.
+  "jpa-box": box("2em"),
+  "jpa-box-1em": box("1em"),
   // A kana mora of the base text, in a word that has furigana
   "jpa-kana": { position: "relative" },
   // A kana mora in a word without furigana

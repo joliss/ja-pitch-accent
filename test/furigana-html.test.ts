@@ -135,14 +135,19 @@ test('formats with class names instead of inline styles', () => {
 });
 
 test('keeps values that depend on the word or the options in a style attribute', () => {
-  // た and だ are 1em wide rather than the usual 2em
+  // The usual widths, 2em and 1em, each have a class
   assert.match(
     formatJaPitchAccentFuriganaHtml('正[ただ]しい', 3, { inlineStyles: false }),
-    /<rt class="jpa-rt"><span class="jpa-box" style="width:1em;">た<\/span><span class="jpa-box" style="width:1em;">だ<\/span><\/rt>/,
+    /<rt class="jpa-rt"><span class="jpa-box-1em">た<\/span><span class="jpa-box-1em">だ<\/span><\/rt>/,
+  );
+  // The three mora of きのう share the width of two base characters
+  assert.match(
+    formatJaPitchAccentFuriganaHtml('昨日[きのう]', [], { inlineStyles: false }),
+    /<rt class="jpa-rt"><span class="jpa-box" style="width:1\.3333em;">き<\/span>/,
   );
   const scaled = formatJaPitchAccentFuriganaHtml('箸[はし]', 1, { inlineStyles: false, rtScale: 0.6 });
   assert.match(scaled, /<rt class="jpa-rt" style="font-size:60%;">/);
-  assert.match(scaled, /<span class="jpa-box" style="width:1em;">は<span class="jpa-line jpa-atamadaka" style="font-size:166\.6667%;">/);
+  assert.match(scaled, /<span class="jpa-box-1em">は<span class="jpa-line jpa-atamadaka" style="font-size:166\.6667%;">/);
   assert.doesNotMatch(scaled, /jpa-in-rt/);
 });
 
@@ -171,7 +176,7 @@ test('starts the first mora\'s lines a little in with followsWord', () => {
     formatJaPitchAccentFuriganaHtml(word, accents, { followsWord, inlineStyles: false });
   assert.equal(count(format('空間[くうかん]', [0], false), 'jpa-inset'), 0);
   // Only the first of the four lines
-  assert.match(format('空間[くうかん]', [0], true), /<span class="jpa-box" style="width:1em;">く<span class="jpa-line jpa-inset /);
+  assert.match(format('空間[くうかん]', [0], true), /<span class="jpa-box-1em">く<span class="jpa-line jpa-inset /);
   assert.equal(count(format('空間[くうかん]', [0], true), 'jpa-inset'), 1);
   // Both accents' lines over は, but not the tick
   const hashi = format('はし', [1, 0], true);

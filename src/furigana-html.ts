@@ -225,8 +225,10 @@ export function formatJaPitchAccentFuriganaHtml(
     for (const mora of splitMora(text)) {
       const moraWidth = formatNumber((width * [...mora].length) / characterCount);
       if (isKana) base += renderBaseMora(mora, moraIndex, "jpa-kana");
-      // The jpa-box rule has the most common width
-      const boxAttributes = attributes(["jpa-box"], moraWidth === "2" ? {} : { width: `${moraWidth}em` });
+      const boxAttributes =
+        moraWidth === "1"
+          ? attributes(["jpa-box-1em"])
+          : attributes(["jpa-box"], moraWidth === "2" ? {} : { width: `${moraWidth}em` });
       rt += `<span${boxAttributes}>${isKana ? "" : escapeHtml(mora)}${renderMarks(rtMarks, hasFurigana, moraIndex, color, followsWord, rtMarkAttributes)}</span>`;
       moraIndex++;
     }
