@@ -1,5 +1,7 @@
 import { escapeHtml } from "./html.ts";
 import { countMora, moraSubstring } from "./normal-jp.ts";
+import { mergeStyles } from "./styles.ts";
+import type { ClassName } from "./styles.ts";
 import type { FuriganaHtmlOptions } from "./types.ts";
 
 type AccentKind = "heiban" | "atamadaka" | "nakadaka" | "odaka";
@@ -21,20 +23,15 @@ interface Mark {
   tick: number;
 }
 
+// The attributes that style an element with these classes (see styles.ts), with a leading space
+interface StyleAttributes {
+  (classNames: Array<ClassName>, extra?: Record<string, string>): string;
+}
+
 const WRAPPER_CLASS_NAME = "ja-pitch-accent-furigana";
 const KANA_RE = /^[ぁ-ゖァ-ヺー]+$/;
-const OFFSET = "var(--ja-pitch-accent-furigana-offset, 0.1em)";
-const GAP = "var(--ja-pitch-accent-furigana-gap, 0.2em)";
-const STROKE = "var(--ja-pitch-accent-furigana-stroke, max(2px, 0.06em))";
-const STROKE_ALT = "var(--ja-pitch-accent-furigana-stroke-alt, max(1.5px, 0.045em))";
-const INSET = "var(--ja-pitch-accent-furigana-inset, max(3px, 0.075em))";
-const CLEARANCE = "var(--ja-pitch-accent-furigana-clearance, 0.15em)";
-const COLORS: Record<AccentKind, string> = {
-  heiban: "var(--ja-pitch-accent-furigana-heiban-color, #378ADD)",
-  atamadaka: "var(--ja-pitch-accent-furigana-atamadaka-color, #E24B4A)",
-  nakadaka: "var(--ja-pitch-accent-furigana-nakadaka-color, #BA7E17)",
-  odaka: "var(--ja-pitch-accent-furigana-odaka-color, #639922)",
-};
+// The rtScale that the jpa-rt, jpa-box and jpa-in-rt rules are written for
+const DEFAULT_RT_SCALE = 0.5;
 
 function formatNumber(value: number): string {
   return String(Number(value.toFixed(4)));
@@ -124,14 +121,11 @@ function renderMarks(
   hasFurigana: Array<boolean>,
   moraIndex: number,
   color: boolean,
-  fontSizeStyle: string,
+  attributes: StyleAttributes,
 ): string {
   let html = "";
   for (const mark of marks) {
-    const strokeWidth = mark.primary ? STROKE : STROKE_ALT;
-    const border = `${strokeWidth} solid ${color ? COLORS[mark.kind] : "currentColor"}`;
-    const height = mark.level === 0 ? OFFSET : `${OFFSET} + ${GAP}`;
-    const style = `position:absolute;pointer-events:none;${fontSizeStyle}`;
+    const colorClassNames: Array<ClassName> = color ? [`jpa-${mark.kind}`] : [];
     const clearLeft = mark.onBase && hasFurigana[mark.from - 1] === true;
     const clearRight = mark.onBase && hasFurigana[mark.to + 1] === true;
     if (moraIndex >= mark.from && moraIndex <= mark.to) {
@@ -142,12 +136,18 @@ function renderMarks(
           (other) =>
             other !== mark && other.level === mark.level && moraIndex - 1 >= other.from && moraIndex - 1 <= other.to,
         );
-      const left = moraIndex === mark.from && clearLeft ? CLEARANCE : inset ? INSET : 0;
-      const right = moraIndex === mark.to && clearRight ? CLEARANCE : 0;
-      html += `<span style="${style}left:${left};right:${right};bottom:calc(100% + ${height});height:0;border-top:${border};"></span>`;
+      const classNames: Array<ClassName> = [mark.primary ? "jpa-line" : "jpa-line-alt"];
+      if (mark.level > 0) classNames.push("jpa-raised");
+      if (moraIndex === mark.from && clearLeft) classNames.push("jpa-clear-left");
+      else if (inset) classNames.push("jpa-inset");
+      if (moraIndex === mark.to && clearRight) classNames.push("jpa-clear-right");
+      html += `<span${attributes([...classNames, ...colorClassNames])}></span>`;
     }
     if (mark.tick === moraIndex) {
-      html += `<span style="${style}right:${clearRight ? CLEARANCE : 0};bottom:100%;width:0;height:calc(${height} + ${strokeWidth});border-right:${border};"></span>`;
+      // Only drops have a tick, and they are all on level 0, so a tick is never raised
+      const classNames: Array<ClassName> = [mark.primary ? "jpa-tick" : "jpa-tick-alt"];
+      if (clearRight) classNames.push("jpa-clear-right");
+      html += `<span${attributes([...classNames, ...colorClassNames])}></span>`;
     }
   }
   return html;
@@ -158,7 +158,7 @@ export function formatJaPitchAccentFuriganaHtml(
   accents: number | Array<number>,
   options: FuriganaHtmlOptions = {},
 ): string {
-  const { color = true, rtScale = 0.5 } = options;
+  const { color = true, inlineStyles = true, rtScale = DEFAULT_RT_SCALE } = options;
   const segments = parseFurigana(word);
   if (segments.length === 0) throw new Error("Empty word");
   for (const segment of segments) {
@@ -183,8 +183,13 @@ export function formatJaPitchAccentFuriganaHtml(
   const marks = planMarks(hasFurigana, uniqueAccents);
   const baseMarks = marks.filter((mark) => mark.onBase);
   const rtMarks = marks.filter((mark) => !mark.onBase);
-  const renderBaseMora = (mora: string, index: number, style = "") =>
-    `<span style="position:relative;${style}">${escapeHtml(mora)}${renderMarks(baseMarks, hasFurigana, index, color, "")}</span>`;
+  const attributes: StyleAttributes = (classNames, extra = {}) => {
+    if (inlineStyles) return ` style="${mergeStyles(classNames, extra)}"`;
+    const style = mergeStyles([], extra);
+    return ` class="${classNames.join(" ")}"${style ? ` style="${style}"` : ""}`;
+  };
+  const renderBaseMora = (mora: string, index: number, className: ClassName) =>
+    `<span${attributes([className])}>${escapeHtml(mora)}${renderMarks(baseMarks, hasFurigana, index, color, attributes)}</span>`;
   const open = `<span class="${WRAPPER_CLASS_NAME}" data-accents="${uniqueAccents.join(",")}">`;
   let moraIndex = 0;
   let html = "";
@@ -195,7 +200,7 @@ export function formatJaPitchAccentFuriganaHtml(
   // Noto Sans JP, whose kana reach about 0.8em).
   if (segments.every((segment) => segment.reading === undefined)) {
     for (const mora of splitMora(segments.map((segment) => segment.base).join(""))) {
-      html += renderBaseMora(mora, moraIndex++, "display:inline-block;line-height:1;");
+      html += renderBaseMora(mora, moraIndex++, "jpa-kana-block");
     }
     return `${open}${html}</span>`;
   }
@@ -204,8 +209,12 @@ export function formatJaPitchAccentFuriganaHtml(
   // without furigana (such as okurigana) get an empty <rt>, so that their marks line up too. The widths assume
   // full-width glyphs: a base character is 1em, and a furigana character is rtScale em. The boxes use
   // vertical-align:text-bottom because with vertical-align:bottom, Firefox pushes the furigana down into the base text.
-  const rtStyle = `font-size:${formatNumber(rtScale * 100)}%;line-height:1;user-select:none;-webkit-user-select:none;`;
-  const markFontSizeStyle = `font-size:${formatNumber(100 / rtScale)}%;`;
+  const isDefaultScale = rtScale === DEFAULT_RT_SCALE;
+  const rtAttributes = attributes(["jpa-rt"], isDefaultScale ? {} : { "font-size": `${formatNumber(rtScale * 100)}%` });
+  const rtMarkAttributes: StyleAttributes = (classNames) =>
+    isDefaultScale
+      ? attributes([...classNames, "jpa-in-rt"])
+      : attributes(classNames, { "font-size": `${formatNumber(100 / rtScale)}%` });
   for (const segment of segments) {
     const isKana = segment.reading === undefined;
     const text = segment.reading ?? segment.base;
@@ -216,11 +225,13 @@ export function formatJaPitchAccentFuriganaHtml(
     let rt = "";
     for (const mora of splitMora(text)) {
       const moraWidth = formatNumber((width * [...mora].length) / characterCount);
-      if (isKana) base += renderBaseMora(mora, moraIndex);
-      rt += `<span style="display:inline-block;vertical-align:text-bottom;position:relative;width:${moraWidth}em;height:1em;line-height:1em;text-align:center;">${isKana ? "" : escapeHtml(mora)}${renderMarks(rtMarks, hasFurigana, moraIndex, color, markFontSizeStyle)}</span>`;
+      if (isKana) base += renderBaseMora(mora, moraIndex, "jpa-kana");
+      // The jpa-box rule has the most common width
+      const boxAttributes = attributes(["jpa-box"], moraWidth === "2" ? {} : { width: `${moraWidth}em` });
+      rt += `<span${boxAttributes}>${isKana ? "" : escapeHtml(mora)}${renderMarks(rtMarks, hasFurigana, moraIndex, color, rtMarkAttributes)}</span>`;
       moraIndex++;
     }
-    html += `<ruby>${base}<rt style="${rtStyle}"${isKana ? ' aria-hidden="true"' : ""}>${rt}</rt></ruby>`;
+    html += `<ruby>${base}<rt${rtAttributes}${isKana ? ' aria-hidden="true"' : ""}>${rt}</rt></ruby>`;
   }
   return `${open}${html}</span>`;
 }

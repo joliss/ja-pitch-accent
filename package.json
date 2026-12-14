@@ -5,10 +5,12 @@
   "main": "./dist/src/index.js",
   "types": "./dist/src/index.d.ts",
   "exports": {
-    ".": "./dist/src/index.js"
+    ".": "./dist/src/index.js",
+    "./style.css": "./dist/style.css"
   },
   "scripts": {
-    "build": "rm -rf dist && tsc -p tsconfig.build.json && cp -R data dist/ && chmod 755 dist/bin/cli.js",
+    "build": "rm -rf dist && tsc -p tsconfig.build.json && cp -R data dist/ && chmod 755 dist/bin/cli.js && pnpm run build-css",
+    "build-css": "node --experimental-strip-types scripts/build-css.ts",
     "build-data": "node --experimental-strip-types scripts/build-dataset.ts",
     "main": "node --experimental-strip-types bin/cli.ts",
     "prepack": "pnpm run build",
@@ -43,6 +45,7 @@
   ],
   "devDependencies": {
     "@types/node": "^25.5.2",
+    "playwright": "^1.65.2",
     "typescript": "^6.0.2"
   }
 }

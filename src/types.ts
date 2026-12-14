@@ -14,7 +14,13 @@ export interface CharacterRenderer {
   (character: string, index: number): string;
 }
 
+export interface HtmlOptions {
+  inlineStyles?: boolean;
+  renderCharacter?: CharacterRenderer;
+}
+
 export interface FuriganaHtmlOptions {
   color?: boolean;
+  inlineStyles?: boolean;
   rtScale?: number;
 }
