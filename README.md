@@ -89,7 +89,12 @@ Some readings have more than one accent. Each accent is returned as a separate m
 
 `partOfSpeech` is empty unless an accent applies only to certain parts of speech. For example, `getJaPitchAccent('かちかち')` includes one match for the reading かちかち with `accent: 0` and `partOfSpeech: ['adj-na']`, and another with `accent: 1` and `partOfSpeech: ['adv', 'n']`.
 
-`formatJaPitchAccentHtml(match, options?)` renders the same binary pitch-accent outline style used by 10ten. Pass `{ renderCharacter }` to return custom HTML for each kana character. It is called as `renderCharacter(character, index)`.
+`formatJaPitchAccentHtml(match, options?)` renders the same binary pitch-accent outline style used by 10ten.
+
+Options:
+
+- `renderCharacter(character, index)`: returns custom HTML for each kana character.
+- `inlineStyles` (default `true`): pass `false` to get class names instead. Requires `ja-pitch-accent/style.css` (or the `jaPitchAccentCss` string).
 
 You can change the styling by setting any of the following CSS variables (defaults shown):
 
@@ -110,7 +115,13 @@ const accents = getJaPitchAccent('取り消す', 'とりけす').map((match) => 
 const html = formatJaPitchAccentFuriganaHtml('取[と]り 消[け]す', accents);
 ```
 
-`word` is Anki-style furigana, with a space before a kanji that follows kana. Kana-only words such as `'しめる'` are drawn without furigana. Pass `{ color: false }` to draw the marks in the text color, or `{ rtScale }` (default `0.5`) to change the furigana size. The marks take no layout space, so leave room above the text, for example with a larger `line-height`.
+`word` is Anki-style furigana, with a space before a kanji that follows kana. Kana-only words such as `'しめる'` are drawn without furigana. The marks take no layout space, so leave room above the text, for example with a larger `line-height`.
+
+Options:
+
+- `color` (default `true`): pass `false` to draw the marks in the text color.
+- `rtScale` (default `0.5`): the furigana size relative to the base text.
+- `inlineStyles` (default `true`): as for `formatJaPitchAccentHtml`.
 
 CSS variables (defaults shown):
 
@@ -129,25 +140,6 @@ CSS variables (defaults shown):
 }
 ```
 
-### Smaller HTML with a stylesheet
-
-By default, both formatting functions return self-contained HTML with inline styles. Pass `{ inlineStyles: false }` to get class names instead, which makes the HTML about 70–75% smaller:
-
-```ts
-const html = formatJaPitchAccentFuriganaHtml('取[と]り 消[け]す', accents, { inlineStyles: false });
-```
-
-The page then needs the stylesheet, once. It is available as a file, `ja-pitch-accent/style.css`, and as a string:
-
-```ts
-import { jaPitchAccentCss } from 'ja-pitch-accent';
-```
-
-Both modes render the same, and the CSS variables above work in both. Two things differ:
-
-- Each rule in the stylesheet is a single class selector, so other CSS on your page can override it. Inline styles prevent that.
-- The class names and rules can change between versions. Use the stylesheet from the version that formatted the HTML.
-
 ### Browser use
 
 This package can be used in the browser as-is. However, your bundle size will be several megabytes, as the entire dataset JSON is included.
@@ -160,8 +152,6 @@ This package can be used in the browser as-is. However, your bundle size will be
 pnpm exec playwright install chromium-headless-shell
 pnpm test
 ```
-
-`test/browser.test.ts` renders both output modes (see "Smaller HTML with a stylesheet") in Chromium, and checks that every element has the same computed style and box, and that the screenshots are identical. This is why the tests need a browser.
 
 ### Data
 
